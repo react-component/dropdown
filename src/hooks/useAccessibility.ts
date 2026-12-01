@@ -76,11 +76,15 @@ export default function useAccessibility({
   React.useEffect(() => {
     if (open) {
       window.addEventListener('keydown', handleKeyDown);
+      let rafId: number | undefined;
       if (autoFocus) {
         // FIXME: hack with raf
-        raf(() => focusMenu({ preventScroll: true }), 3);
+        rafId = raf(() => focusMenu({ preventScroll: true }), 3);
       }
       return () => {
+        if (rafId !== undefined) {
+          raf.cancel(rafId);
+        }
         window.removeEventListener('keydown', handleKeyDown);
         focusMenuRef.current = false;
       };
