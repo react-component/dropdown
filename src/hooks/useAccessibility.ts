@@ -67,9 +67,12 @@ export default function useAccessibility({
             ? event.target.closest('[role="menu"]')
             : null;
         const inlineSubmenu =
+          targetMenu &&
           rootMenu?.contains(targetMenu) &&
-          Array.from(targetMenu?.classList || []).some((className) =>
-            className.endsWith('-inline'),
+          Array.from(targetMenu.classList).some(
+            (name) =>
+              name.endsWith('-sub') &&
+              targetMenu.classList.contains(`${name.slice(0, -4)}-inline`),
           );
         if (
           rootMenu &&
@@ -101,11 +104,15 @@ export default function useAccessibility({
   React.useEffect(() => {
     if (open) {
       window.addEventListener('keydown', handleKeyDown);
+      let rafId: number | undefined;
       if (autoFocus) {
         // FIXME: hack with raf
-        raf(() => focusMenu({ preventScroll: true }), 3);
+        rafId = raf(() => focusMenu({ preventScroll: true }), 3);
       }
       return () => {
+        if (rafId !== undefined) {
+          raf.cancel(rafId);
+        }
         window.removeEventListener('keydown', handleKeyDown);
         focusMenuRef.current = false;
       };

@@ -50,7 +50,14 @@ it.each([
     submenu.appendChild(child);
     wrapper.appendChild(root);
     document.body.append(trigger, wrapper, submenu);
-    if (contained) root.appendChild(submenu);
+    if (contained) {
+      // A prefix ending in -inline does not make a vertical menu inline.
+      root.className =
+        'review-inline review-inline-root review-inline-vertical';
+      submenu.className =
+        'review-inline review-inline-sub review-inline-vertical';
+      root.appendChild(submenu);
+    }
     const onOpenChange = jest.fn();
     const { unmount } = renderHook(() =>
       useAccessibility({
@@ -162,5 +169,41 @@ it('closes and restores focus from an actual rc-menu inline child', () => {
     expect(getByText('Trigger')).toHaveFocus();
   } finally {
     unmount();
+  }
+});
+
+it('cancels pending autoFocus when closed before raf fires', () => {
+  jest.useFakeTimers();
+  const trigger = document.createElement('button');
+  const overlay = document.createElement('div');
+  overlay.tabIndex = -1;
+  document.body.appendChild(trigger);
+  document.body.appendChild(overlay);
+  trigger.focus();
+
+  const { rerender, unmount } = renderHook(
+    ({ open }) =>
+      useAccessibility({
+        open,
+        autoFocus: true,
+        triggerRef: { current: trigger },
+        overlayRef: { current: overlay },
+      }),
+    { initialProps: { open: true } },
+  );
+
+  try {
+    rerender({ open: false });
+
+    act(() => {
+      jest.runAllTimers();
+    });
+
+    expect(document.activeElement).toBe(trigger);
+  } finally {
+    unmount();
+    trigger.remove();
+    overlay.remove();
+    jest.useRealTimers();
   }
 });
