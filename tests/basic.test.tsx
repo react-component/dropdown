@@ -506,6 +506,51 @@ describe('dropdown', () => {
     expect(document.activeElement.className).toContain('my-button');
   });
 
+  it.each([false, true])(
+    'focuses the menu when the overlay does not forward a ref (autoFocus: %s)',
+    async (autoFocus) => {
+      jest.useFakeTimers();
+      try {
+        const Overlay = () => (
+          <>
+            <span tabIndex={-1}>Heading</span>
+            <Menu>
+              <MenuItem key="1">one</MenuItem>
+            </Menu>
+          </>
+        );
+        const { getByRole } = render(
+          <Dropdown
+            trigger={['click']}
+            overlay={<Overlay />}
+            autoFocus={autoFocus}
+          >
+            <button>open</button>
+          </Dropdown>,
+        );
+        const trigger = getByRole('button');
+        trigger.focus();
+        fireEvent.click(trigger);
+        await waitForTime();
+
+        if (!autoFocus) {
+          const allowed = fireEvent.keyDown(trigger, {
+            key: 'Tab',
+            keyCode: 9,
+          });
+          expect(allowed).toBe(false);
+        }
+        const menu = getByRole('menu');
+        expect(menu).toHaveFocus();
+        fireEvent.keyDown(menu, { key: 'ArrowDown', keyCode: 40 });
+        await waitForTime();
+        expect(getByRole('menuitem')).toHaveFocus();
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
+
   it.each(['missing', 'unfocusable'])(
     'focuses a tab target when the wrapped menu is %s',
     async (menuState) => {

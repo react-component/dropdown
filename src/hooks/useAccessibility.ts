@@ -1,3 +1,4 @@
+import type { TriggerRef } from '@rc-component/trigger';
 import { KeyCode, raf } from '@rc-component/util';
 import * as React from 'react';
 
@@ -9,6 +10,7 @@ interface UseAccessibilityProps {
   onOpenChange?: (open: boolean) => void;
   autoFocus?: boolean;
   overlayRef?: React.RefObject<any>;
+  popupRef?: React.RefObject<TriggerRef>;
 }
 
 export default function useAccessibility({
@@ -17,8 +19,16 @@ export default function useAccessibility({
   onOpenChange,
   autoFocus,
   overlayRef,
+  popupRef,
 }: UseAccessibilityProps) {
   const focusMenuRef = React.useRef<boolean>(false);
+
+  // A wrapper that doesn't forward its ref can still render a menu.
+  const getOverlay = () =>
+    overlayRef?.current ??
+    popupRef?.current?.popupElement?.querySelector<HTMLElement>(
+      '[role="menu"]',
+    );
 
   const handleCloseMenuAndReturnFocus = () => {
     if (open) {
@@ -28,7 +38,7 @@ export default function useAccessibility({
   };
 
   const focusMenu = (options?: FocusOptions) => {
-    const overlay = overlayRef?.current;
+    const overlay = getOverlay();
     if (!overlay?.focus) {
       return false;
     }
@@ -57,7 +67,7 @@ export default function useAccessibility({
       case ESC: {
         // Portaled popup submenus own Escape. Inline mode submenus retain
         // outer close/focus, even when popup containers are customized.
-        const overlay = overlayRef?.current;
+        const overlay = getOverlay();
         const overlayElement = overlay?.list || overlay;
         const rootMenu = overlayElement?.matches?.('[role="menu"]')
           ? overlayElement

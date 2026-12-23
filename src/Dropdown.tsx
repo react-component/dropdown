@@ -75,7 +75,7 @@ const Dropdown = React.forwardRef<TriggerRef, DropdownProps>((props, ref) => {
     ? `${prefixCls}-${animation}`
     : transitionName;
 
-  const triggerRef = React.useRef(null);
+  const triggerRef = React.useRef<TriggerRef>(null);
   const overlayRef = React.useRef(null);
   const childRef = React.useRef(null);
   React.useImperativeHandle(ref, () => triggerRef.current);
@@ -91,6 +91,7 @@ const Dropdown = React.forwardRef<TriggerRef, DropdownProps>((props, ref) => {
     onOpenChange: handleOpenChange,
     autoFocus,
     overlayRef,
+    popupRef: triggerRef,
   });
 
   const onClick = (e) => {
