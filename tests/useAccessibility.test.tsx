@@ -207,3 +207,22 @@ it('cancels pending autoFocus when closed before raf fires', () => {
     jest.useRealTimers();
   }
 });
+
+it('uses the latest close callback when Escape is pressed after a rerender', () => {
+  const previous = jest.fn();
+  const current = jest.fn();
+  const { rerender } = renderHook(
+    (onOpenChange) =>
+      useAccessibility({
+        open: true,
+        triggerRef: { current: null },
+        onOpenChange,
+      }),
+    { initialProps: previous },
+  );
+
+  rerender(current);
+  fireEvent.keyDown(window, { keyCode: 27 });
+  expect(current).toHaveBeenCalledWith(false);
+  expect(previous).not.toHaveBeenCalled();
+});
