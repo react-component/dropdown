@@ -1,5 +1,5 @@
 import type { TriggerRef } from '@rc-component/trigger';
-import { KeyCode, raf } from '@rc-component/util';
+import { KeyCode, raf, useEvent } from '@rc-component/util';
 import * as React from 'react';
 
 const { ESC, TAB } = KeyCode;
@@ -30,12 +30,12 @@ export default function useAccessibility({
       '[role="menu"]',
     );
 
-  const handleCloseMenuAndReturnFocus = () => {
+  const handleCloseMenuAndReturnFocus = useEvent(() => {
     if (open) {
       triggerRef.current?.focus?.();
       onOpenChange?.(false);
     }
-  };
+  });
 
   const focusMenu = (options?: FocusOptions) => {
     const overlay = getOverlay();
