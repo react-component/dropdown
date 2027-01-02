@@ -113,7 +113,10 @@ export default function useAccessibility({
 
   React.useEffect(() => {
     if (open) {
-      window.addEventListener('keydown', handleKeyDown);
+      // The portal owns an earlier bubble listener that can close and unmount
+      // this hook before its listener runs. Capture Escape first so focus can
+      // be restored while the trigger is still connected.
+      window.addEventListener('keydown', handleKeyDown, true);
       let rafId: number | undefined;
       if (autoFocus) {
         // FIXME: hack with raf
@@ -123,7 +126,7 @@ export default function useAccessibility({
         if (rafId !== undefined) {
           raf.cancel(rafId);
         }
-        window.removeEventListener('keydown', handleKeyDown);
+        window.removeEventListener('keydown', handleKeyDown, true);
         focusMenuRef.current = false;
       };
     }

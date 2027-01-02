@@ -226,3 +226,44 @@ it('uses the latest close callback when Escape is pressed after a rerender', () 
   expect(current).toHaveBeenCalledWith(false);
   expect(previous).not.toHaveBeenCalled();
 });
+
+it('returns focus when a portal listener closes the popup before bubble handlers run', () => {
+  const trigger = document.createElement('button');
+  const child = document.createElement('li');
+  child.tabIndex = -1;
+  document.body.append(trigger, child);
+
+  let unmount: (() => void) | undefined;
+  const onOpenChange = jest.fn();
+  const closeFromPortal = (event: KeyboardEvent) => {
+    if (event.keyCode === 27) {
+      // A real portal update flushes before later bubble listeners run and
+      // removes the Dropdown listener during this dispatch.
+      unmount?.();
+    }
+  };
+  window.addEventListener('keydown', closeFromPortal);
+
+  const rendered = renderHook(() =>
+    useAccessibility({
+      open: true,
+      triggerRef: { current: trigger },
+      onOpenChange,
+    }),
+  );
+  unmount = rendered.unmount;
+
+  try {
+    child.focus();
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { keyCode: 27, bubbles: true }),
+    );
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(document.activeElement).toBe(trigger);
+  } finally {
+    window.removeEventListener('keydown', closeFromPortal);
+    rendered.unmount();
+    trigger.remove();
+    child.remove();
+  }
+});
